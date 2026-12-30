@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>待办清单</title>
+  <style>
+    /* 样式只做最低限度的美化，看不懂可以整段忽略，不影响学逻辑 */
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #f7f7f7;
+      color: #222;
+      max-width: 560px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+    h1 { font-size: 20px; }
+    .add { display: flex; gap: 8px; margin-bottom: 16px; }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 10px 18px;
+      font-size: 15px;
+      border: none;
+      border-radius: 6px;
+      background: #2b6cb0;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #245a94; }
+    li button:hover { background: #753a3a; }
+    ul { list-style: none; padding: 0; }
+    li {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #eaeaea;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    li button{
+        margin-left: auto;
+    /*    左边把所有剩余空白都吃掉*/
+        padding: 5px 12px;
+        font-size: 13px;
+        background-color:#e53e3e;
+    }
+    li span.no { color: #aaa; margin-right: 8px; }
+    .tip { color: #999; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>陈小鸡的待办清单</h1>
+  <div class="tip">数据由 Java 后端提供（现在存在内存里，重启程序就清空）</div>
+
+  <!-- 输入框 + 按钮 -->
+  <div class="add">
+    <input id="text" placeholder="输入一条待办，比如：看完 App.java" />
+    <button onclick="add()">添加</button>
+  </div>
+  <div class="add">
+      <input id="keyword" placeholder="关键词搜索，留空显示全部">
+      <button onclick="load()">查询</button>
+  </div>
+
+  <!-- 列表由 JS 动态生成 -->
+  <ul id="list"></ul>
+
+  <script>
+    // ============== 一、页面打开时：去后端读数据 ==============
+    async function load() {
+
+      const kw =document.getElementById('keyword').value.trim();/*将搜索框内容列入*/
+      const res = await fetch('/api/todos?keyword='+kw);   // 发 GET 请求
+      const list = await res.json();           // 把返回的 JSON 变成 JS 数组
+
+      // 把数组拼成 <li> 标签
+      document.getElementById('list').innerHTML = list.map(function (t,index) {
+        return '<li><span class="no">#' + (index+1) + '</span>' + t.text + ' <button onclick="del('+ t.id + ')">删除</button> '+ '</li>';
+      }).join('');
+    }
+
+    // ============== 二、点按钮时：往后端写一条数据 ==============
+    async function add() {
+      const input = document.getElementById('text');
+      const text = input.value.trim();
+      if (text === '') return;                 // 空内容不提交
+
+      await fetch('/api/todos', {
+        method: 'POST',                        // 用 POST 表示"新增"
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: text                             // 请求体就是这条文字
+      });
+
+      input.value = '';                        // 清空输入框
+      load();                                  // 重新读一遍，页面就更新了
+    }
+
+    // 按回车也能添加
+    document.getElementById('text').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') add();
+    });
+
+    document.getElementById('keyword').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') load();
+    });
+
+
+    async function del(id){
+        await fetch('/api/todos?id=' + id,{method:'DELETE'});
+        load();
+    }
+
+    load();                                    // 页面加载完先读一次
+  </script>
+</body>
+</html>
